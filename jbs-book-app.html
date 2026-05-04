@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>JBS Book App</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f5f0;
+    --gray-100: #e8e8e3;
+    --gray-200: #d0d0c8;
+    --gray-400: #9a9a90;
+    --gray-600: #5a5a54;
+    --gray-800: #2a2a26;
+    --accent: #1a1a16;
+    --surface: #111110;
+    --surface2: #1c1c1a;
+    --border: rgba(245,245,240,0.1);
+    --border2: rgba(245,245,240,0.18);
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: 0.18s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.5;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #app {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--black);
+    position: relative;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    padding: 54px 24px 20px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--black);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .app-header-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    font-family: var(--font-body);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .app-header h1 {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+  .app-header h1 span {
+    color: var(--gray-400);
+    font-weight: 400;
+  }
+
+  /* ── Screens ── */
+  .screen { display: none; flex-direction: column; flex: 1; }
+  .screen.active { display: flex; }
+
+  /* ── Home Screen ── */
+  #screen-home { padding: 0 0 100px; overflow-y: auto; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 24px 12px;
+  }
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--white);
+  }
+  .section-count {
+    font-size: 12px;
+    color: var(--gray-400);
+    font-weight: 400;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .book-list { padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+
+  .book-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: border-color var(--transition), background var(--transition), transform var(--transition);
+    position: relative;
+    overflow: hidden;
+    animation: slideIn 0.25s ease both;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  .book-card:active { transform: scale(0.98); background: var(--surface2); }
+  .book-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--white);
+    border-radius: 3px 0 0 3px;
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+  .book-card:hover::before, .book-card:active::before { opacity: 1; }
+
+  .book-icon {
+    width: 44px;
+    height: 56px;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .book-icon::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 6px;
+    background: var(--border2);
+  }
+  .book-icon svg { width: 22px; height: 22px; opacity: 0.8; }
+
+  .book-info { flex: 1; min-width: 0; }
+  .book-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--white);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+  .book-meta {
+    font-size: 11px;
+    color: var(--gray-400);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .book-badge {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .badge-book { background: rgba(245,245,240,0.08); color: var(--gray-200); border: 0.5px solid var(--border2); }
+  .badge-answer { background: rgba(245,245,240,0.04); color: var(--gray-400); border: 0.5px solid var(--border); }
+
+  .book-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .btn-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    background: transparent;
+    color: var(--gray-400);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all var(--transition);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-icon:active { background: var(--surface2); color: var(--white); }
+  .btn-icon svg { width: 15px; height: 15px; }
+
+  .empty-state {
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--gray-600);
+  }
+  .empty-state-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state p { font-size: 13px; line-height: 1.6; }
+  .empty-state p strong { color: var(--gray-400); display: block; margin-bottom: 4px; font-size: 15px; }
+
+  .divider {
+    height: 0.5px;
+    background: var(--border);
+    margin: 8px 24px 0;
+  }
+
+  /* ── Upload Screen ── */
+  #screen-upload {
+    overflow-y: auto;
+    padding-bottom: 100px;
+  }
+
+  .upload-header {
+    padding: 28px 24px 20px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .back-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--gray-400);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    margin-bottom: 20px;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--transition);
+  }
+  .back-btn:active { color: var(--white); }
+  .back-btn svg { width: 16px; height: 16px; }
+  .upload-header h2 {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--white);
+    letter-spacing: -0.3px;
+  }
+  .upload-header p {
+    font-size: 13px;
+    color: var(--gray-400);
+    margin-top: 4px;
+  }
+
+  .upload-form { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+  .form-group { display: flex; flex-direction: column; gap: 8px; }
+  .form-label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    font-weight: 500;
+  }
+
+  .text-input {
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 15px;
+    padding: 13px 16px;
+    width: 100%;
+    outline: none;
+    transition: border-color var(--transition);
+    -webkit-appearance: none;
+  }
+  .text-input::placeholder { color: var(--gray-600); }
+  .text-input:focus { border-color: rgba(245,245,240,0.4); }
+
+  .upload-zone {
+    background: var(--surface);
+    border: 1px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all var(--transition);
+    position: relative;
+  }
+  .upload-zone.has-file {
+    border-style: solid;
+    border-color: rgba(245,245,240,0.3);
+    background: var(--surface2);
+  }
+  .upload-zone:active { background: var(--surface2); }
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .upload-zone-icon { font-size: 28px; margin-bottom: 8px; opacity: 0.5; }
+  .upload-zone-label {
+    font-size: 13px;
+    color: var(--gray-400);
+    line-height: 1.5;
+  }
+  .upload-zone-label strong { color: var(--white); display: block; font-size: 14px; margin-bottom: 2px; }
+  .file-chosen { font-size: 12px; color: var(--gray-200); margin-top: 6px; word-break: break-all; }
+
+  .submit-btn {
+    background: var(--white);
+    color: var(--black);
+    border: none;
+    border-radius: var(--radius);
+    padding: 16px;
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 500;
+    width: 100%;
+    cursor: pointer;
+    transition: all var(--transition);
+    letter-spacing: 0.01em;
+    -webkit-tap-highlight-color: transparent;
+    margin-top: 4px;
+  }
+  .submit-btn:active { transform: scale(0.98); background: var(--gray-100); }
+  .submit-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+  /* ── PDF Viewer Screen ── */
+  #screen-viewer {
+    background: var(--black);
+    flex-direction: column;
+  }
+
+  .viewer-header {
+    padding: 54px 16px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--black);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .viewer-title {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--white);
+  }
+
+  .tab-bar {
+    display: flex;
+    padding: 12px 16px;
+    gap: 8px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--black);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    background: transparent;
+    color: var(--gray-400);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab-btn.active {
+    background: var(--white);
+    color: var(--black);
+    border-color: var(--white);
+  }
+
+  .pdf-frame-wrap {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+  }
+  .pdf-frame-wrap iframe {
+    flex: 1;
+    width: 100%;
+    border: none;
+    background: #fff;
+  }
+  .pdf-no-file {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--gray-600);
+    text-align: center;
+    padding: 32px;
+    gap: 10px;
+  }
+  .pdf-no-file svg { width: 40px; height: 40px; opacity: 0.3; }
+  .pdf-no-file p { font-size: 13px; }
+
+  /* ── Rename Modal ── */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 24px;
+    width: 100%;
+    max-width: 430px;
+    animation: slideUp 0.22s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(40px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  .modal h3 {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--white);
+  }
+  .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .btn-secondary {
+    flex: 1;
+    padding: 13px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border2);
+    background: transparent;
+    color: var(--gray-400);
+    font-family: var(--font-body);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all var(--transition);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-secondary:active { background: var(--surface); color: var(--white); }
+  .btn-primary {
+    flex: 1;
+    padding: 13px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--white);
+    color: var(--black);
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-primary:active { background: var(--gray-100); }
+
+  /* ── Delete confirm ── */
+  .delete-modal { display: none; }
+  .delete-modal.open { display: flex; }
+
+  /* ── Bottom Nav ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 10px 24px 24px;
+    gap: 12px;
+    z-index: 90;
+  }
+  .nav-add-btn {
+    flex: 1;
+    padding: 14px;
+    background: var(--white);
+    color: var(--black);
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all var(--transition);
+    letter-spacing: 0.01em;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-add-btn:active { transform: scale(0.97); background: var(--gray-100); }
+  .nav-add-btn svg { width: 16px; height: 16px; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 110px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--white);
+    color: var(--black);
+    padding: 10px 20px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.22s ease;
+    pointer-events: none;
+    z-index: 300;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Misc ── */
+  ::-webkit-scrollbar { width: 0; }
+  input[type="file"]::-webkit-file-upload-button { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══════════════ HOME SCREEN ═══════════════ -->
+  <div class="app-header" id="main-header">
+    <div class="app-header-label">Your Library</div>
+    <h1>JBS <span>Books</span></h1>
+  </div>
+
+  <div class="screen active" id="screen-home">
+    <!-- Books Section -->
+    <div class="section-header">
+      <span class="section-title">Books</span>
+      <span class="section-count" id="books-count">0</span>
+    </div>
+    <div class="book-list" id="books-list"></div>
+
+    <div class="divider"></div>
+
+    <!-- Answer Books Section -->
+    <div class="section-header">
+      <span class="section-title">Answer Books</span>
+      <span class="section-count" id="answers-count">0</span>
+    </div>
+    <div class="book-list" id="answers-list"></div>
+
+    <!-- Bottom padding for nav -->
+    <div style="height:20px;flex-shrink:0;"></div>
+  </div>
+
+  <!-- ═══════════════ UPLOAD SCREEN ═══════════════ -->
+  <div class="screen" id="screen-upload">
+    <div class="upload-header">
+      <button class="back-btn" onclick="showScreen('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Back
+      </button>
+      <h2 id="upload-title">Add New Book</h2>
+      <p id="upload-subtitle">Upload a PDF to your library</p>
+    </div>
+
+    <div class="upload-form">
+      <div class="form-group">
+        <label class="form-label">Name</label>
+        <input class="text-input" type="text" id="entry-name" placeholder="e.g. Physics Chapter 5" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" id="book-pdf-label">Book PDF</label>
+        <div class="upload-zone" id="book-zone" onclick="document.getElementById('book-file').click()">
+          <div class="upload-zone-icon">📄</div>
+          <div class="upload-zone-label">
+            <strong>Tap to choose PDF</strong>
+            Book file (required)
+          </div>
+          <div class="file-chosen" id="book-file-name" style="display:none;"></div>
+          <input type="file" id="book-file" accept="application/pdf" style="display:none;" onchange="handleFileSelect('book')" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Answer PDF <span style="font-size:10px;color:var(--gray-600);text-transform:none;">(optional)</span></label>
+        <div class="upload-zone" id="answer-zone" onclick="document.getElementById('answer-file').click()">
+          <div class="upload-zone-icon">📋</div>
+          <div class="upload-zone-label">
+            <strong>Tap to choose PDF</strong>
+            Answer key file (optional)
+          </div>
+          <div class="file-chosen" id="answer-file-name" style="display:none;"></div>
+          <input type="file" id="answer-file" accept="application/pdf" style="display:none;" onchange="handleFileSelect('answer')" />
+        </div>
+      </div>
+
+      <button class="submit-btn" id="submit-btn" onclick="submitEntry()">Add to Library</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════ VIEWER SCREEN ═══════════════ -->
+  <div class="screen" id="screen-viewer">
+    <div class="viewer-header">
+      <button class="back-btn" style="margin:0;padding:0;" onclick="showScreen('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <span class="viewer-title" id="viewer-title">Book</span>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-book" onclick="switchTab('book')">📖 Book</button>
+      <button class="tab-btn" id="tab-answer" onclick="switchTab('answer')">📋 Answer</button>
+    </div>
+    <div class="pdf-frame-wrap" id="pdf-frame-wrap">
+      <!-- PDF shown here -->
+    </div>
+  </div>
+
+  <!-- ═══════════════ BOTTOM NAV ═══════════════ -->
+  <div class="bottom-nav" id="bottom-nav">
+    <button class="nav-add-btn" onclick="openUpload()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Book
+    </button>
+  </div>
+
+  <!-- ═══════════════ RENAME MODAL ═══════════════ -->
+  <div class="modal-backdrop" id="rename-modal">
+    <div class="modal">
+      <h3>Rename</h3>
+      <input class="text-input" type="text" id="rename-input" placeholder="Enter new name" />
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal('rename-modal')">Cancel</button>
+        <button class="btn-primary" onclick="confirmRename()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ DELETE MODAL ═══════════════ -->
+  <div class="modal-backdrop delete-modal" id="delete-modal">
+    <div class="modal">
+      <h3>Delete this entry?</h3>
+      <p style="font-size:13px;color:var(--gray-400);margin-top:-4px;">This will remove the book and its answer PDF from your library.</p>
+      <div class="modal-actions" style="margin-top:20px;">
+        <button class="btn-secondary" onclick="closeModal('delete-modal')">Cancel</button>
+        <button class="btn-primary" style="background:#e24b4a;color:#fff;" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ TOAST ═══════════════ -->
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ═══════════════════════════════
+//  STATE
+// ═══════════════════════════════
+let entries = [];
+let currentEntryId = null;
+let currentTab = 'book';
+let renameTargetId = null;
+let deleteTargetId = null;
+let bookFileData = null;
+let answerFileData = null;
+
+const STORAGE_KEY = 'jbs_library_v2';
+
+// ═══════════════════════════════
+//  PERSISTENCE
+// ═══════════════════════════════
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch(e) {}
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) entries = JSON.parse(raw);
+  } catch(e) { entries = []; }
+}
+
+// ═══════════════════════════════
+//  SCREEN NAV
+// ═══════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+
+  const header = document.getElementById('main-header');
+  const nav = document.getElementById('bottom-nav');
+
+  if (id === 'home') {
+    header.style.display = '';
+    nav.style.display = '';
+    renderLists();
+  } else if (id === 'upload') {
+    header.style.display = 'none';
+    nav.style.display = 'none';
+  } else if (id === 'viewer') {
+    header.style.display = 'none';
+    nav.style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════
+//  UPLOAD
+// ═══════════════════════════════
+function openUpload() {
+  document.getElementById('entry-name').value = '';
+  document.getElementById('book-file').value = '';
+  document.getElementById('answer-file').value = '';
+  document.getElementById('book-file-name').style.display = 'none';
+  document.getElementById('answer-file-name').style.display = 'none';
+  document.getElementById('book-zone').classList.remove('has-file');
+  document.getElementById('answer-zone').classList.remove('has-file');
+  bookFileData = null;
+  answerFileData = null;
+  showScreen('upload');
+}
+
+function handleFileSelect(type) {
+  const input = document.getElementById(type + '-file');
+  const file = input.files[0];
+  if (!file) return;
+  const label = document.getElementById(type + '-file-name');
+  label.textContent = '✓ ' + file.name;
+  label.style.display = 'block';
+  document.getElementById(type + '-zone').classList.add('has-file');
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    if (type === 'book') bookFileData = e.target.result;
+    else answerFileData = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function submitEntry() {
+  const name = document.getElementById('entry-name').value.trim();
+  if (!name) { showToast('Please enter a name'); return; }
+  if (!bookFileData) { showToast('Please select a book PDF'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  setTimeout(() => {
+    const entry = {
+      id: Date.now().toString(),
+      name,
+      bookData: bookFileData,
+      answerData: answerFileData || null,
+      createdAt: new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })
+    };
+
+    entries.unshift(entry);
+    save();
+    showScreen('home');
+    showToast('Added to library ✓');
+    btn.disabled = false;
+    btn.textContent = 'Add to Library';
+  }, 200);
+}
+
+// ═══════════════════════════════
+//  RENDER
+// ═══════════════════════════════
+function renderLists() {
+  const bookList = document.getElementById('books-list');
+  const answerList = document.getElementById('answers-list');
+  const booksCount = document.getElementById('books-count');
+  const answersCount = document.getElementById('answers-count');
+
+  const booksEntries = entries;
+  const answersEntries = entries.filter(e => e.answerData);
+
+  booksCount.textContent = booksEntries.length;
+  answersCount.textContent = answersEntries.length;
+
+  bookList.innerHTML = booksEntries.length === 0
+    ? `<div class="empty-state"><div class="empty-state-icon">📚</div><p><strong>No books yet</strong>Tap "Add Book" to get started</p></div>`
+    : booksEntries.map((e, i) => bookCardHTML(e, 'book', i)).join('');
+
+  answerList.innerHTML = answersEntries.length === 0
+    ? `<div class="empty-state"><div class="empty-state-icon">📋</div><p><strong>No answer books</strong>Upload an answer PDF when adding a book</p></div>`
+    : answersEntries.map((e, i) => bookCardHTML(e, 'answer', i)).join('');
+}
+
+function bookCardHTML(e, type, idx) {
+  const icon = type === 'book'
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`;
+
+  const badge = type === 'book'
+    ? `<span class="book-badge badge-book">Book</span>`
+    : `<span class="book-badge badge-answer">Answer</span>`;
+
+  return `
+  <div class="book-card" onclick="openViewer('${e.id}', '${type}')" style="animation-delay:${idx*0.05}s">
+    <div class="book-icon">${icon}</div>
+    <div class="book-info">
+      <div class="book-name">${escHtml(e.name)}</div>
+      <div class="book-meta">${badge} <span>${e.createdAt}</span></div>
+    </div>
+    <div class="book-actions" onclick="event.stopPropagation()">
+      <button class="btn-icon" title="Rename" onclick="openRename('${e.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>
+      <button class="btn-icon" title="Delete" onclick="openDelete('${e.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+      </button>
+    </div>
+  </div>`;
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════
+//  VIEWER
+// ═══════════════════════════════
+function openViewer(id, preferTab) {
+  currentEntryId = id;
+  const entry = entries.find(e => e.id === id);
+  if (!entry) return;
+
+  document.getElementById('viewer-title').textContent = entry.name;
+  showScreen('viewer');
+
+  const defaultTab = (preferTab === 'answer' && entry.answerData) ? 'answer' : 'book';
+  switchTab(defaultTab);
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tab-book').classList.toggle('active', tab === 'book');
+  document.getElementById('tab-answer').classList.toggle('active', tab === 'answer');
+
+  const entry = entries.find(e => e.id === currentEntryId);
+  if (!entry) return;
+
+  const wrap = document.getElementById('pdf-frame-wrap');
+  const data = tab === 'book' ? entry.bookData : entry.answerData;
+
+  if (!data) {
+    wrap.innerHTML = `<div class="pdf-no-file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+      <p>No ${tab} PDF uploaded for this entry.</p>
+    </div>`;
+    return;
+  }
+
+  wrap.innerHTML = `<iframe src="${data}" title="${tab} PDF"></iframe>`;
+}
+
+// ═══════════════════════════════
+//  RENAME
+// ═══════════════════════════════
+function openRename(id) {
+  renameTargetId = id;
+  const entry = entries.find(e => e.id === id);
+  if (!entry) return;
+  document.getElementById('rename-input').value = entry.name;
+  document.getElementById('rename-modal').classList.add('open');
+  setTimeout(() => document.getElementById('rename-input').focus(), 100);
+}
+
+function confirmRename() {
+  const newName = document.getElementById('rename-input').value.trim();
+  if (!newName) { showToast('Name cannot be empty'); return; }
+  const entry = entries.find(e => e.id === renameTargetId);
+  if (entry) { entry.name = newName; save(); renderLists(); showToast('Renamed ✓'); }
+  closeModal('rename-modal');
+}
+
+// ═══════════════════════════════
+//  DELETE
+// ═══════════════════════════════
+function openDelete(id) {
+  deleteTargetId = id;
+  document.getElementById('delete-modal').classList.add('open');
+}
+
+function confirmDelete() {
+  entries = entries.filter(e => e.id !== deleteTargetId);
+  save();
+  renderLists();
+  showToast('Deleted');
+  closeModal('delete-modal');
+}
+
+// ═══════════════════════════════
+//  MODAL
+// ═══════════════════════════════
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close modal on backdrop click
+document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+  backdrop.addEventListener('click', e => {
+    if (e.target === backdrop) closeModal(backdrop.id);
+  });
+});
+
+// ═══════════════════════════════
+//  TOAST
+// ═══════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ═══════════════════════════════
+//  INIT
+// ═══════════════════════════════
+load();
+renderLists();
+showScreen('home');
+</script>
+</body>
+</html>
